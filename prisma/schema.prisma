@@ -1,0 +1,54 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  // Connection pool settings
+  // pool_timeout: max time to wait for a connection from the pool (in seconds)
+  // connection_limit: max number of connections in the pool
+}
+
+model Category {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  products  Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id         Int         @id @default(autoincrement())
+  name       String
+  stock      Int         @default(0)
+  categoryId Int
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  category   Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  stockLogs  StockLog[]
+
+  @@index([categoryId])
+  @@map("products")
+}
+
+model StockLog {
+  id          Int      @id @default(autoincrement())
+  productId   Int
+  quantityChange Int   // Negative for reduction, positive for addition
+  stockBefore Int
+  stockAfter  Int
+  action      String   // "REDUCE", "ADD", "ADJUST"
+  notes       String?
+  createdAt   DateTime @default(now())
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([createdAt])
+  @@map("stock_logs")
+}
